@@ -9,6 +9,19 @@ BATCH_SIZE = 100
 BATCH_TIMEOUT_S = 1.0
 
 
+def process_batch(consumer, conn) -> int:
+    messages = consumer.consume(num_messages=BATCH_SIZE, timeout=BATCH_TIMEOUT_S)
+    rows = []
+    for msg in messages:
+        if msg.error():
+            raise RuntimeError(msg.error())
+        rows.append(to_row(msg.topic(), msg.partition(), msg.offset(), msg.value()))
+    if rows:
+        insert_rows(conn, rows)
+        consumer.commit(asynchronous=False)
+    return len(rows)
+
+
 def main() -> None:
     consumer = Consumer(
         {
@@ -25,15 +38,9 @@ def main() -> None:
 
     try:
         while True:
-            messages = consumer.consume(num_messages=BATCH_SIZE, timeout=BATCH_TIMEOUT_S)
-            rows = []
-            for msg in messages:
-                if msg.error():
-                    raise RuntimeError(msg.error())
-                rows.append(to_row(msg.topic(), msg.partition(), msg.offset(), msg.value()))
-            if rows:
-                insert_rows(conn, rows)
-                consumer.commit(asynchronous=False)
+            written = process_batch(consumer, conn)
+            if written:
+                print(f"{written} messages écrits")
     except KeyboardInterrupt:
         pass
     finally:
