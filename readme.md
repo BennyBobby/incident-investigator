@@ -43,3 +43,10 @@ uv run pytest            # tests
 uv run ruff check .      # lint
 uv run ruff format .     # format
 ```
+Lancer le simulateur d'événements (avec une panne de paiements de 5 s à 15 s) :
+
+```bash
+uv run python -m producer.main --rate 5 --duration 20 --fault payment_failures:5:10
+```
+
+Pannes disponibles : `payment_failures`, `schema_drift`, `late_events` (format `type:début_s:durée_s`).
