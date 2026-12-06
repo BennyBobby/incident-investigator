@@ -17,18 +17,12 @@ def report(err, msg) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Simulateur d'événements e-commerce")
     parser.add_argument("--rate", type=float, default=2.0, help="ticks par seconde")
-    parser.add_argument(
-        "--duration", type=float, default=0, help="secondes (0 = infini)"
-    )
+    parser.add_argument("--duration", type=float, default=0, help="secondes (0 = infini)")
     parser.add_argument("--seed", type=int, default=None)
-    parser.add_argument(
-        "--fault", action="append", default=[], help="kind:start_s:duration_s"
-    )
+    parser.add_argument("--fault", action="append", default=[], help="kind:start_s:duration_s")
     args = parser.parse_args()
 
-    generator = EventGenerator(
-        seed=args.seed, faults=[Fault.parse(s) for s in args.fault]
-    )
+    generator = EventGenerator(seed=args.seed, faults=[Fault.parse(s) for s in args.fault])
     bootstrap = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
     producer = Producer({"bootstrap.servers": bootstrap})
 
