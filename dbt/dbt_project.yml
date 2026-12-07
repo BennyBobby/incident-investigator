@@ -1,0 +1,10 @@
+name: incident_investigator
+version: "1.0.0"
+profile: incident_investigator
+
+model-paths: ["models"]
+
+models:
+  incident_investigator:
+    staging:
+      +materialized: view
