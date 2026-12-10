@@ -12,7 +12,7 @@ renamed as (
         (payload->>'amount')::numeric(10, 2)   as amount,
         (payload->>'event_time')::timestamptz  as event_time,
         kafka_partition,
-        kafka_off set,
+        kafka_offset,
         ingested_at
     from source
 
