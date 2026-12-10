@@ -38,4 +38,20 @@ models:
         data_tests:
           - not_null
       - name: failure_rate
-        description: "failed_count / payment_count, NULL si aucun paiement dans la minute."      
+        description: "failed_count / payment_count, NULL si aucun paiement dans la minute."
+  - name: metrics_ingestion_lag_per_minute
+    description: "Retard entre event_time et ingested_at, par minute d'ingestion, tous flux confondus."
+    columns:
+      - name: minute
+        description: "Minute d'ingestion (tronquée), une ligne par minute sans trou."
+        data_tests:
+          - unique
+          - not_null
+      - name: event_count
+        description: "Nombre d'événements ingérés dans la minute."
+        data_tests:
+          - not_null
+      - name: avg_lag_seconds
+        description: "Retard moyen en secondes, NULL si aucun événement."
+      - name: max_lag_seconds
+        description: "Retard maximal en secondes, NULL si aucun événement."      
