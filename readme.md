@@ -69,11 +69,33 @@ uv run ruff format .                           # format
 
 ### Transformations dbt
 
-Construit les vues de la couche staging (`analytics.stg_*`) à partir des tables `raw` :
+Construit les couches `staging` (vues `analytics.stg_*`, données `raw` nettoyées et typées)
+et `marts` (tables `analytics.metrics_*`, métriques par minute) :
 
 ```bash
 uv run --env-file .env dbt run     # construit les modèles
 uv run --env-file .env dbt test    # vérifie la qualité des données
+uv run --env-file .env dbt build   # run + test, dans l'ordre des dépendances
 ```
 
 Le projet dbt est dans `dbt/`, la connexion lit les variables du `.env`.
+
+#### Métriques par minute
+
+Chaque métrique contient une ligne par minute, y compris les minutes sans événement
+(compteurs à 0, taux et retards à `NULL`), pour qu'une chute de trafic reste visible.
+
+| Modèle | Contenu | Panne qu'il révèle |
+|---|---|---|
+| `metrics_orders_per_minute` | commandes et chiffre d'affaires | chute ou pic de volume |
+| `metrics_payments_per_minute` | paiements, échecs, taux d'échec, paiements en schema drift | pic d'échecs, schema drift |
+| `metrics_ingestion_lag_per_minute` | retard moyen et maximal entre `event_time` et `ingested_at` (par minute d'ingestion) | événements en retard, consumer à l'arrêt |
+
+#### Documentation
+
+```bash
+uv run --env-file .env dbt docs generate
+uv run --env-file .env dbt docs serve --port 8080   # http://localhost:8080
+```
+
+Le site contient les descriptions des colonnes, les tests et le graphe de dépendances.

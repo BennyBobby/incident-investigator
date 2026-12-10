@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: metrics_orders_per_minute
+    description: "Commandes et chiffre d'affaires par minute, avec les minutes vides à 0."
+    columns:
+      - name: minute
+        description: "Minute (tronquée), une ligne par minute sans trou."
+        data_tests:
+          - unique
+          - not_null
+      - name: order_count
+        description: "Nombre de commandes dans la minute (0 si aucune)."
+        data_tests:
+          - not_null
+      - name: revenue
+        description: "Chiffre d'affaires de la minute (0 si aucune commande)."
+        data_tests:
+          - not_null
+  - name: metrics_payments_per_minute
+    description: "Paiements par minute : volume, échecs, taux d'échec, schema drift. Les minutes vides sont à 0."
+    columns:
+      - name: minute
+        description: "Minute (tronquée), une ligne par minute sans trou."
+        data_tests:
+          - unique
+          - not_null
+      - name: payment_count
+        description: "Nombre de paiements dans la minute."
+        data_tests:
+          - not_null
+      - name: failed_count
+        description: "Nombre de paiements échoués."
+        data_tests:
+          - not_null
+      - name: schema_drift_count
+        description: "Nombre de paiements au format dérivé (amount_cents)."
+        data_tests:
+          - not_null
+      - name: failure_rate
+        description: "failed_count / payment_count, NULL si aucun paiement dans la minute."
+  - name: metrics_ingestion_lag_per_minute
+    description: "Retard entre event_time et ingested_at, par minute d'ingestion, tous flux confondus."
+    columns:
+      - name: minute
+        description: "Minute d'ingestion (tronquée), une ligne par minute sans trou."
+        data_tests:
+          - unique
+          - not_null
+      - name: event_count
+        description: "Nombre d'événements ingérés dans la minute."
+        data_tests:
+          - not_null
+      - name: avg_lag_seconds
+        description: "Retard moyen en secondes, NULL si aucun événement."
+      - name: max_lag_seconds
+        description: "Retard maximal en secondes, NULL si aucun événement."      
