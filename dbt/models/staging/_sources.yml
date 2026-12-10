@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Messages Kafka recopiés tels quels par le consumer.
+    schema: raw
+    tables:
+      - name: orders
+        description: Commandes (topic orders).
+      - name: payments
+        description: Paiements (topic payments), y compris les messages au format modifié par un schema drift.
+      - name: clicks
+        description: Clics des utilisateurs (topic clicks).

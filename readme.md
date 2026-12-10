@@ -66,3 +66,14 @@ uv run --env-file .env pytest -m integration   # tests nécessitant Postgres (do
 uv run ruff check .                            # lint
 uv run ruff format .                           # format
 ```
+
+### Transformations dbt
+
+Construit les vues de la couche staging (`analytics.stg_*`) à partir des tables `raw` :
+
+```bash
+uv run --env-file .env dbt run     # construit les modèles
+uv run --env-file .env dbt test    # vérifie la qualité des données
+```
+
+Le projet dbt est dans `dbt/`, la connexion lit les variables du `.env`.
