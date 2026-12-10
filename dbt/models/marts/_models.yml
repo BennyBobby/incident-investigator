@@ -17,3 +17,25 @@ models:
         description: "Chiffre d'affaires de la minute (0 si aucune commande)."
         data_tests:
           - not_null
+  - name: metrics_payments_per_minute
+    description: "Paiements par minute : volume, échecs, taux d'échec, schema drift. Les minutes vides sont à 0."
+    columns:
+      - name: minute
+        description: "Minute (tronquée), une ligne par minute sans trou."
+        data_tests:
+          - unique
+          - not_null
+      - name: payment_count
+        description: "Nombre de paiements dans la minute."
+        data_tests:
+          - not_null
+      - name: failed_count
+        description: "Nombre de paiements échoués."
+        data_tests:
+          - not_null
+      - name: schema_drift_count
+        description: "Nombre de paiements au format dérivé (amount_cents)."
+        data_tests:
+          - not_null
+      - name: failure_rate
+        description: "failed_count / payment_count, NULL si aucun paiement dans la minute."      
