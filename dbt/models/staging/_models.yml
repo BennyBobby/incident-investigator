@@ -1,0 +1,76 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: Commandes, typées depuis raw.orders.
+    columns:
+      - name: order_id
+        description: Identifiant unique de la commande.
+        data_tests:
+          - unique
+          - not_null
+      - name: user_id
+        data_tests:
+          - not_null
+      - name: amount
+        description: Montant de la commande en euros.
+        data_tests:
+          - not_null
+      - name: event_time
+        data_tests:
+          - not_null
+
+  - name: stg_payments
+    description: >
+      Paiements, typés depuis raw.payments. Le montant est reconstruit quand le
+      message utilise l'ancien format amount_cents (schema drift).
+    columns:
+      - name: payment_id
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: Commande payée.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['succeeded', 'failed']
+      - name: amount
+        description: Montant en euros, reconstruit si le format a changé.
+        data_tests:
+          - not_null
+      - name: has_schema_drift
+        description: Vrai si le message utilisait amount_cents au lieu de amount.
+        data_tests:
+          - not_null
+      - name: event_time
+        data_tests:
+          - not_null
+
+  - name: stg_clicks
+    description: Clics, typés depuis raw.clicks.
+    columns:
+      - name: click_id
+        data_tests:
+          - unique
+          - not_null
+      - name: user_id
+        data_tests:
+          - not_null
+      - name: page
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['home', 'product', 'cart', 'checkout']
+      - name: event_time
+        data_tests:
+          - not_null
