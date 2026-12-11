@@ -90,6 +90,34 @@ docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
   --bootstrap-server kafka:19092 --topic alerts --from-beginning
 ```
 
+### Accès SQL en lecture seule pour les agents
+
+Les agents interrogent Postgres avec un rôle dédié (`AGENT_DB_USER` et `AGENT_DB_PASSWORD` dans `.env`)
+qui n'a que le droit `SELECT` sur les schémas `raw` et `analytics`. Le script est relançable sans danger
+et doit être appliqué une fois que les schémas existent (après le premier lancement du consumer et de dbt) :
+
+```bash
+docker compose up -d     # recrée le conteneur si les variables AGENT_DB_* ont changé
+docker compose exec -T postgres sh -c \
+  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 \
+   -v agent="$AGENT_DB_USER" -v pw="$AGENT_DB_PASSWORD" -v db="$POSTGRES_DB"' \
+  < infra/postgres/agent_readonly.sql
+```
+
+Le code (`agents/sql_tool.py`) ajoute plusieurs protections indépendantes. La dernière est la seule
+qui ne dépend d'aucun code :
+
+| Couche | Protection |
+|---|---|
+| Validation (`agents/sql_guard.py`) | une seule instruction, commençant par `SELECT` ou `WITH`, sans commentaire ni mot-clé d'écriture |
+| Transaction | ouverte en `READ ONLY` pour chaque requête |
+| Délai | requête annulée au bout de 5 s |
+| Taille | 100 lignes maximum, cellules tronquées à 200 caractères |
+| Droits Postgres | le rôle n'a aucun droit d'écriture, même si tout le reste échouait |
+
+`query_database(conn, sql)` renvoie toujours du texte, y compris l'erreur (requête refusée, SQL invalide,
+délai dépassé), pour que l'agent puisse corriger sa requête.
+
 ## Développement
 
 ```bash
