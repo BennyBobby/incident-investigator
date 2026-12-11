@@ -58,6 +58,38 @@ uv run --env-file .env python -m consumer.main
 
 Le consumer tourne en continu (arrêt avec `Ctrl+C`). Il peut être relancé sans créer de doublons.
 
+### Détecteur
+
+Lit les métriques par minute (`analytics.metrics_*`), applique des règles à seuils fixes et publie
+une alerte JSON dans le topic `alerts` :
+
+```bash
+uv run --env-file .env python -m detector.main --interval 10   # --once : un seul cycle
+```
+
+Les métriques sont des tables : elles ne bougent que si dbt tourne. En local, relancez-le en boucle :
+
+```bash
+while true; do uv run --env-file .env dbt run --select marts; sleep 20; done
+```
+
+| Règle | Se déclenche si | Panne détectée |
+|---|---|---|
+| `payment_failure_rate_high` | taux d'échec > 15 % (`warning`) ou > 30 % (`critical`), sur au moins 10 paiements | `payment_failures` |
+| `payment_schema_drift` | au moins un paiement au format `amount_cents` | `schema_drift` |
+| `ingestion_lag_high` | retard d'ingestion max > 120 s (`warning`) ou > 600 s (`critical`) | `late_events`, consumer à l'arrêt |
+| `order_volume_drop` | commandes < 30 % de la médiane des 10 minutes précédentes (référence d'au moins 5 par minute) | chute de trafic |
+
+Seules les minutes terminées sont évaluées. Une alerte n'est publiée qu'à l'ouverture d'un incident :
+elle n'est pas répétée tant que la règle reste déclenchée. Les seuils sont dans `detector/rules.py`.
+
+Pour lire les alertes publiées :
+
+```bash
+docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server kafka:19092 --topic alerts --from-beginning
+```
+
 ## Développement
 
 ```bash
