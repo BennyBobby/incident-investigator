@@ -40,7 +40,11 @@ bounds as (
 
 minutes as (
 
-    select generate_series(first_minute, last_minute, interval '1 minute') as minute
+    select generate_series(
+        first_minute,
+        greatest(last_minute, date_trunc('minute', now())),
+        interval '1 minute'
+    ) as minute
     from bounds
 
 )
