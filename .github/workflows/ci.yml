@@ -49,6 +49,8 @@ jobs:
       POSTGRES_USER: ci
       POSTGRES_PASSWORD: ci-password
       POSTGRES_DB: incidents
+      AGENT_DB_USER: agent_readonly
+      AGENT_DB_PASSWORD: agent-ci-password
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -59,6 +61,15 @@ jobs:
 
       - name: Installer les dépendances
         run: uv sync --locked
-
+      - name: Créer les schémas et le rôle agent en lecture seule
+        env:
+          PGPASSWORD: ci-password
+        run: |
+          psql -h localhost -U ci -d incidents -v ON_ERROR_STOP=1 \
+            -c "create schema if not exists raw" \
+            -c "create schema if not exists analytics"
+          psql -h localhost -U ci -d incidents -v ON_ERROR_STOP=1 \
+            -v agent="$AGENT_DB_USER" -v pw="$AGENT_DB_PASSWORD" -v db="$POSTGRES_DB" \
+            -f infra/postgres/agent_readonly.sql
       - name: Tests d'intégration
         run: uv run pytest -m integration
